@@ -33,9 +33,13 @@ label{font-size:.85rem;color:var(--m)}
 table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:9px;text-align:right;border-bottom:1px solid var(--l)}th{background:#1f3a5f;color:#fff}td:first-child,th:first-child{text-align:left}tr:last-child{font-weight:700;background:color-mix(in srgb,var(--a) 14%,var(--c))}
 .item small{display:block;color:var(--m)}.item>b{grid-column:1/-1}
 [hidden]{display:none!important}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;width:0;flex:1 1 0;padding:6px 1px;font-size:.8rem;line-height:1.15;overflow:hidden}
+nav i{font-style:normal;font-size:1.15rem}
+@media(max-width:600px){nav{left:6px;right:6px;gap:2px;padding:4px}nav button{font-size:clamp(9px,2.7vw,12px)}main{padding-bottom:110px}}
+.bar{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}.bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,#1d4ed8,#0ea5e9)}
 </style></head><body><main>
 <h1>⚡ Облік електроенергії</h1>
-<nav role="tablist"><button data-t="0">🏠 Огляд</button><button data-t="1">✏️ Показники</button><button data-t="2">🗂 Історія</button><button data-t="3">📄 Звіт</button></nav>
+<nav role="tablist"><button data-t="0"><i>🏠</i>Огляд</button><button data-t="1"><i>✏️</i>Внести</button><button data-t="2"><i>🗂</i>Історія</button><button data-t="4"><i>📊</i>Аналітика</button><button data-t="3"><i>📄</i>Звіт</button><button data-t="5"><i>👥</i>Команда</button></nav>
 <div id="msg" class="m" role="status">Завантаження…</div>
 <section><select id="sel" aria-label="Період"></select><div id="hero"></div><div class="grid" id="cards"></div></section>
 <section hidden><h2 id="ft">Показники та тарифи</h2><p class="m">Для нового місяця натисніть «+ Новий період», впишіть дату й 4 лічильники, перевірте тарифи та збережіть.</p>
@@ -43,7 +47,9 @@ table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeri
 <div class="card"><h3>Дата і лічильники</h3><div class="f" id="form"></div><h3>Тарифи за 1 кВт·год</h3><div class="f" id="form2"></div>
 <p><button class="p" id="save" disabled>Зберегти</button> <button id="del" disabled>Видалити</button></p></div></section>
 <section hidden><div class="card"><h3>Копія даних</h3><button id="exp">⬇️ Зберегти копію</button> <label for="imp">Відновити з копії (.json)</label><input type="file" id="imp" accept=".json,application/json"><button id="impok" hidden></button></div><div id="tb"></div></section>
-<section hidden><select id="sel2" aria-label="Період звіту"></select><div class="card" style="margin-top:12px"><h2 id="rt"></h2><p class="m" id="rs"></p><div style="overflow-x:auto"><table id="rep"></table></div><p><button class="p" id="xls">⬇️ Завантажити Excel</button></p></div></section>
+<section hidden><select id="sel2" aria-label="Період звіту"></select><div class="card" style="margin-top:12px"><h2 id="rt"></h2><p class="m" id="rs"></p><div style="overflow-x:auto"><table id="rep"></table></div><p><button class="p" id="xls">⬇️ Excel за місяць</button> <button id="xall">⬇️ Excel за весь час</button></p></div></section>
+<section hidden><div id="an"></div></section>
+<section hidden><div id="team"></div></section>
 </main><script>
 (()=>{
 const DB='https://solarenergy-db9f6-default-rtdb.europe-west1.firebasedatabase.app/teams/';
@@ -84,7 +90,7 @@ const newCode=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>'abcdef
 function connect(code){localStorage.setItem(TK,JSON.stringify(code));history.replaceState(null,'',location.pathname);location.reload()}
 addEventListener('DOMContentLoaded',()=>{
  const box=document.createElement('div');box.className='card';box.style.marginBottom='12px';
- document.getElementById('tb').parentNode.prepend(box);
+ document.getElementById('team').append(box);
  box.innerHTML='<h2>Синхронізація команди</h2><p id="st" role="status"></p>'+(team?
  '<p>Код команди:<br><b id="code" style="word-break:break-all"></b></p><p><button class="p" id="inv">🔗 Скопіювати посилання-запрошення</button> <button id="off">Відключити цей пристрій</button></p><p class="m">Хто має код, той бачить і може змінювати дані.</p><h3>Щоденні копії</h3><select id="bk"><option value="">Виберіть дату</option></select>'
  :'<p><button class="p" id="mk">Створити команду</button></p><label for="jc">Або введіть код команди</label><input id="jc" autocomplete="off" autocapitalize="off"><p><button id="jn">Підключитися</button></p>');
@@ -108,7 +114,7 @@ addEventListener('DOMContentLoaded',()=>{
    const c=newCode();try{await put(url('data',c),{rows:v.rows,updated:Date.now()});connect(c)}catch(e){fail(e)}};
   $('jn').onclick=()=>join($('jc').value);
   const m=location.hash.match(/^#team=([a-z0-9]+)/);
-  if(m){$('jc').value=m[1];state('Вас запросили в команду. Натисніть «Підключитися».');document.querySelector('nav [data-t="2"]').click()}
+  if(m){$('jc').value=m[1];state('Вас запросили в команду. Натисніть «Підключитися».');document.querySelector('nav [data-t="5"]').click()}
  }
 });
 })();
@@ -145,7 +151,7 @@ function show(){
  $('tb').innerHTML=rows.map((x,i)=>{const v=calc(i);if(!v)return'';return[x,v,i]}).filter(Boolean).reverse().map(([x,v,i])=>{const y=x.d.slice(0,4),h=y==year?'':`<h3>${y} рік</h3>`;year=y;const cell=(n,val,sub)=>`<span><small>${n}</small><b>${val}</b><small>${sub}</small></span>`;
  return h+`<button class="item" data-i="${i}"><b>${day(rows[i-1].d)} — ${day(x.d)} ${v.bad?'⚠️':''}</b>${cell('🏢 Офіс, мені',uah(v.mo),nf.format(v.ok)+' кВт'+(x.po?' · ✓':' · борг'))}${cell('🚗 Орендарі, мені',uah(v.mr),nf.format(v.rk)+' кВт'+(x.pt?' · ✓':' · борг'))}${cell('☀️ Моє світло',nf.format(v.own)+' кВт','мережа '+nf.format(v.grid))}${cell('Разом мені',uah(v.mo+v.mr),'обленерго '+uah(v.ob))}</button>`}).join('');
 }
-function tab(n){document.querySelectorAll('section').forEach((e,i)=>e.hidden=i!=n);document.querySelectorAll('nav button').forEach((e,i)=>e.setAttribute('aria-selected',i==n));scrollTo(0,0)}
+function tab(n){document.querySelectorAll('section').forEach((e,i)=>e.hidden=i!=n);document.querySelectorAll('nav button').forEach(e=>e.setAttribute('aria-selected',e.dataset.t==n));scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const t=e.target.closest('button');if(t)tab(+t.dataset.t)};
 tab(0);
 async function store(next,date){
@@ -202,7 +208,36 @@ function data(){
  return{month:MONTHS[+rows[cur-1].d.slice(5,7)-1],from:day(rows[cur-1].d),to:day(rows[cur].d),rate:rows[cur].r,
   list:[['Орендарі',c.rk],['Офіс',c.ok]].map(([n,k])=>[n,t?c.own*k/t:0,t?c.grid*k/t:0])};
 }
+function stats(){
+ const L=rows.map((x,i)=>i?{x,v:calc(i),from:rows[i-1].d}:null).filter(Boolean);
+ if(!L.length){$('an').innerHTML='<p class="m">Ще немає періодів.</p>';return}
+ const sum=(l,f)=>l.reduce((a,p)=>a+f(p.v),0),mine=v=>v.mo+v.mr;
+ const line=(n,v)=>`<p class="line"><span>${n}</span><b>${v}</b></p>`,kw=v=>nf.format(v)+' кВт·год';
+ const group=f=>{const g={};L.forEach(p=>(g[f(p.from)]??=[]).push(p));return Object.entries(g)};
+ const months=group(d=>d.slice(0,7)).map(([k,l])=>[MONTHS[+k.slice(5)-1]+' '+k.slice(0,4),sum(l,mine)]);
+ const max=Math.max(...months.map(m=>m[1]),1),best=months.reduce((a,b)=>b[1]>a[1]?b:a);
+ $('an').innerHTML=`<div class="hero">Мій заробіток за весь час<div class="big">${uah(sum(L,mine))}</div>${line('Період',day(L[0].from)+' — '+day(L.at(-1).x.d))}${line('У середньому за місяць',uah(sum(L,mine)/months.length))}${line('Найкращий місяць',best[0]+': '+uah(best[1]))}</div><div class="grid">
+ <div class="card"><h2>Гроші</h2>${line('Мені від офісу',uah(sum(L,v=>v.mo)))}${line('Мені від орендарів',uah(sum(L,v=>v.mr)))}${line('Усього за тарифом',uah(sum(L,v=>v.os+v.rs)))}${line('Оплата обленерго',uah(sum(L,v=>v.ob)))}</div>
+ <div class="card"><h2>Електроенергія</h2>${line('Спожито всього',kw(sum(L,v=>v.ok+v.rk)))}${line('Офіс',kw(sum(L,v=>v.ok)))}${line('Орендарі',kw(sum(L,v=>v.rk)))}${line('☀️ Мого світла',kw(sum(L,v=>v.own)))}${line('🔌 З мережі',kw(sum(L,v=>v.grid)))}</div></div>
+ <div class="card"><h2>По роках (мені)</h2>${group(d=>d.slice(0,4)).map(([y,l])=>line(y,uah(sum(l,mine)))).join('')}</div>
+ <div class="card" style="margin-top:12px"><h2>По місяцях (мені)</h2>${[...months].reverse().map(([n,v])=>`<div class="bar"><span>${n}</span><span><i style="width:${Math.max(0,v)/max*100}%"></i></span><b>${uah(v)}</b></div>`).join('')}</div>`;
+}
+async function allExcel(){
+ if(!window.ExcelJS)return say('Не вдалося завантажити модуль Excel. Перевірте інтернет.');
+ if(rows.length<2)return say('Ще немає періодів.');
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Весь час',{views:[{state:'frozen',ySplit:1,xSplit:2}]});
+ const H=['З','По','Тариф, ₴','Офіс, кВт','Орендарі, кВт','Моє світло, кВт','З мережі, кВт','Офіс за тарифом, ₴','Орендарі за тарифом, ₴','Мені від офісу, ₴','Мені від орендарів, ₴','Разом мені, ₴','Обленерго, ₴','Офіс','Орендарі'];
+ ws.addRow(H);
+ rows.forEach((x,i)=>{const v=calc(i);if(!v)return;const y=ws.rowCount+1;ws.addRow([day(rows[i-1].d),day(x.d),x.r,v.ok,v.rk,v.own,v.grid,v.os,v.rs,v.mo,v.mr,{formula:`J${y}+K${y}`},v.ob,x.po?'сплачено':'борг',x.pt?'сплачено':'борг'])});
+ const n=ws.rowCount,t=ws.addRow(['Всього']);
+ 'DEFGHIJKLM'.split('').forEach(k=>t.getCell(k).value={formula:`SUM(${k}2:${k}${n})`});
+ ws.columns.forEach((c,i)=>{c.width=i<3?13:17;if(i>1&&i<13)c.numFmt='#,##0.00'});
+ ws.getRow(1).eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3A5F'}};c.font={bold:true,color:{argb:'FFFFFFFF'}};c.alignment={wrapText:true,vertical:'middle'}});
+ t.font={bold:true};
+ save('svitlo_ves_chas.xlsx',new Blob([await wb.xlsx.writeBuffer()]));
+}
 function report(){
+ stats();
  const r=data();$('xls').disabled=!r;
  if(!r){$('rt').textContent='Немає періоду для звіту';$('rs').textContent='';$('rep').innerHTML='';return}
  $('rt').textContent='Світло за '+r.month;$('rs').textContent=`${r.from} — ${r.to} · Курс, грн за кВт: ${nf.format(r.rate)}`;
@@ -234,6 +269,7 @@ $('xls').onclick=async()=>{
  for(let y=6;y<9;y++)for(let x=1;x<8;x++){const c=ws.getCell(y,x);c.numFmt='#,##0.00';c.font={name:'Arial',bold:y==8||x==1||x==7};if(y==8)paint(c,'FFD6E0F0')}
  save(`svitlo_${rows[cur].d}.xlsx`,new Blob([await wb.xlsx.writeBuffer()]));
 };
+$('xall').onclick=allExcel;
 $('exp').onclick=()=>save('svitlo_dani.json',new Blob([JSON.stringify({rows})],{type:'application/json'}));
 let incoming=null;
 $('imp').onchange=async e=>{
