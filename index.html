@@ -44,7 +44,76 @@ table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeri
 <p><button class="p" id="save" disabled>Зберегти</button> <button id="del" disabled>Видалити</button></p></div></section>
 <section hidden><div class="card"><h3>Копія даних</h3><button id="exp">⬇️ Зберегти копію</button> <label for="imp">Відновити з копії (.json)</label><input type="file" id="imp" accept=".json,application/json"><button id="impok" hidden></button></div><div id="tb"></div></section>
 <section hidden><select id="sel2" aria-label="Період звіту"></select><div class="card" style="margin-top:12px"><h2 id="rt"></h2><p class="m" id="rs"></p><div style="overflow-x:auto"><table id="rep"></table></div><p><button class="p" id="xls">⬇️ Завантажити Excel</button></p></div></section>
-</main><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script><script>
+</main><script>
+(()=>{
+const DB='https://solarenergy-db9f6-default-rtdb.europe-west1.firebasedatabase.app/teams/';
+const KEY='svitlo',TK='svitlo_team';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let team=get(TK),base=0,notify=null;
+const url=(p,c=team)=>DB+c+'/'+p+'.json';
+async function req(u,o){
+ let r;try{r=await fetch(u,{cache:'no-store',...o})}catch(e){throw Error('Немає інтернету. Зміни не збережено.')}
+ if(!r.ok)throw Error(r.status==401?'База відмовила в доступі. Перевірте правила у Firebase.':'Помилка бази: '+r.status);
+ return r.json();
+}
+const put=(u,v)=>req(u,{method:'PUT',body:JSON.stringify(v)});
+function state(t){const e=document.getElementById('st');if(e)e.textContent=t}
+async function pull(){
+ try{const d=await req(url('data'));if(!d||!d.rows)return state('Команду не знайдено в базі.');
+  base=d.updated||0;localStorage.setItem(KEY,JSON.stringify({rows:d.rows}));notify({exists:true,data:()=>d,metadata:{}});state('Синхронізація працює ✓')}
+ catch(e){state('Немає зв’язку: показано копію з цього пристрою.')}
+}
+window.cloud={doc:()=>({
+ async set(v){
+  if(team){
+   const old=await req(url('data'));
+   if(old&&(old.updated||0)!==base){await pull();throw Error('Дані вже змінили на іншому пристрої. Я їх оновив, повторіть дію.')}
+   if(old)await put(url('backups/'+new Date().toISOString().slice(0,10)),old.rows).catch(()=>{});
+   const now=Date.now();await put(url('data'),{rows:v.rows,updated:now});base=now;
+  }
+  localStorage.setItem(KEY,JSON.stringify(v));
+ },
+ onSnapshot(f,err){
+  notify=f;
+  try{const v=get(KEY);f({exists:!!v,data:()=>v,metadata:{}})}catch(e){err(e)}
+  if(team){pull();const es=new EventSource(url('data'));es.addEventListener('put',pull);es.addEventListener('patch',pull);
+   addEventListener('online',pull);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+ }
+})};
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+function connect(code){localStorage.setItem(TK,JSON.stringify(code));history.replaceState(null,'',location.pathname);location.reload()}
+addEventListener('DOMContentLoaded',()=>{
+ const box=document.createElement('div');box.className='card';box.style.marginBottom='12px';
+ document.getElementById('tb').parentNode.prepend(box);
+ box.innerHTML='<h2>Синхронізація команди</h2><p id="st" role="status"></p>'+(team?
+ '<p>Код команди:<br><b id="code" style="word-break:break-all"></b></p><p><button class="p" id="inv">🔗 Скопіювати посилання-запрошення</button> <button id="off">Відключити цей пристрій</button></p><p class="m">Хто має код, той бачить і може змінювати дані.</p><h3>Щоденні копії</h3><select id="bk"><option value="">Виберіть дату</option></select>'
+ :'<p><button class="p" id="mk">Створити команду</button></p><label for="jc">Або введіть код команди</label><input id="jc" autocomplete="off" autocapitalize="off"><p><button id="jn">Підключитися</button></p>');
+ const $=id=>document.getElementById(id),fail=e=>state(e.message);
+ async function join(c){
+  c=c.trim().replace(/^.*#team=/,'');
+  if(!/^[a-z0-9]{20,40}$/.test(c))return state('Неправильний код.');
+  try{const d=await req(url('data',c));if(!d||!d.rows)return state('Команди з таким кодом немає.');
+   const mine=localStorage.getItem(KEY);if(mine)localStorage.setItem(KEY+'_before',mine);
+   localStorage.setItem(KEY,JSON.stringify({rows:d.rows}));connect(c)}catch(e){fail(e)}
+ }
+ if(team){
+  state('Підключення…');$('code').textContent=team;
+  $('inv').onclick=async()=>{const l=location.origin+location.pathname+'#team='+team;try{await navigator.clipboard.writeText(l);state('Посилання скопійовано ✓')}catch(e){state(l)}};
+  $('off').onclick=()=>{if($('off').textContent!='Точно відключити?'){$('off').textContent='Точно відключити?';return}localStorage.removeItem(TK);location.reload()};
+  req(url('backups')+'?shallow=true').then(b=>Object.keys(b||{}).sort().reverse().forEach(d=>$('bk').add(new Option('Стан до змін '+d.split('-').reverse().join('.'),d)))).catch(()=>{});
+  $('bk').onchange=async()=>{const d=$('bk').value;if(!d)return;try{window.restore(await req(url('backups/'+d)))}catch(e){fail(e)}};
+ }else{
+  state('Дані лише на цьому пристрої.');
+  $('mk').onclick=async()=>{const v=get(KEY);if(!v||!v.rows?.length)return state('Спочатку завантажте дані з файлу («Відновити з копії») або додайте перший період.');
+   const c=newCode();try{await put(url('data',c),{rows:v.rows,updated:Date.now()});connect(c)}catch(e){fail(e)}};
+  $('jn').onclick=()=>join($('jc').value);
+  const m=location.hash.match(/^#team=([a-z0-9]+)/);
+  if(m){$('jc').value=m[1];state('Вас запросили в команду. Натисніть «Підключитися».');document.querySelector('nav [data-t="2"]').click()}
+ }
+});
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script><script>
 const $=id=>document.getElementById(id);
 const F=[['d','Дата зняття','date'],['m1','Основний (№1)'],['m2','Загальний (№2)'],['m3','Орендар (№3)'],['m4','Мийка (№4)'],['ob','Тариф обленерго, ₴'],['r','Тариф офіс/орендарі, ₴'],['p','Тариф прибутку, ₴']];
 const nf=new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2});
@@ -176,6 +245,7 @@ $('imp').onchange=async e=>{
   $('impok').textContent=`Замінити всі дані на ${n.length} записів із файлу`;$('impok').hidden=false;
  }catch(x){say('⛔ Це не схоже на копію даних цієї програми.')}
 };
+window.restore=r=>{incoming=r;$('impok').textContent=`Відновити цю копію (${r.length} записів)`;$('impok').hidden=false;$('impok').scrollIntoView({block:'center'})};
 $('impok').onclick=async()=>{if(await store(incoming,incoming.at(-1).d))$('impok').hidden=true};
 $('del').onclick=()=>{
  if(isNew){isNew=false;fill();return}
@@ -184,7 +254,7 @@ $('del').onclick=()=>{
 };
 (async()=>{
  const KEY='svitlo';
- const local={doc:()=>({set:async v=>localStorage.setItem(KEY,JSON.stringify(v)),onSnapshot(f,err){try{const v=JSON.parse(localStorage.getItem(KEY));f({exists:!!v,data:()=>v,metadata:{}})}catch(e){err(e)}}})};
+ const local=window.cloud;
  if(window.claude)window.claude.use('downloads').then(x=>dl=x);
  const db=window.claude?await window.claude.use('db'):local;
  if(!db){$('msg').textContent='Сховище недоступне: відкрийте сторінку в Claude, увійшовши в акаунт.';return}
