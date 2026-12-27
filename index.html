@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Облік електроенергії</title>
+<meta name="claude:search" content="Облік електроенергії за лічильниками: кВт, суми в гривнях для офісу та орендарів, тарифи за періодами, борги та оплати, історія. Калькулятор комунальних платежів.">
+<style>
+:root{--bg:#eef7ff;--c:#fff;--t:#0c2340;--m:#52698a;--l:#d3e6fb;--a:#1565d8;--a2:#0284c7;--g:#0b8a63;--r:#d12f4f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#071527;--c:#0e223c;--t:#eaf5ff;--m:#93b0d1;--l:#1d3a5f;--a:#5cb8ff;--a2:#38d5f5;--g:#4be3ac;--r:#ff7d92;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#071527;--c:#0e223c;--t:#eaf5ff;--m:#93b0d1;--l:#1d3a5f;--a:#5cb8ff;--a2:#38d5f5;--g:#4be3ac;--r:#ff7d92;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:inherit}
+body{margin:0;min-height:100%;background:linear-gradient(180deg,color-mix(in srgb,var(--a2) 16%,var(--bg)),var(--bg) 420px) var(--bg) no-repeat;color:var(--t);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:1040px;margin:auto;padding:16px max(14px,env(safe-area-inset-right)) 90px max(14px,env(safe-area-inset-left))}
+h1{font-size:1.5rem;margin:4px 0 12px;background:linear-gradient(90deg,var(--a),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:1.05rem;margin:0 0 8px}h3{font-size:.9rem;color:var(--m);margin:16px 0 8px}
+nav{display:flex;gap:6px;background:var(--c);border:1px solid var(--l);border-radius:16px;padding:5px;margin-bottom:14px}
+nav button{flex:1;border:0;background:none;white-space:nowrap;padding:8px 4px;font-size:.95rem}nav button[aria-selected=true]{background:linear-gradient(90deg,#1d4ed8,#0779b8);color:#fff}
+@media(max-width:600px){nav{position:fixed;z-index:5;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin:0;box-shadow:0 8px 30px #0005}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:12px 0}
+.card{background:var(--c);border:1px solid var(--l);border-radius:20px;padding:16px}
+.hero{background:linear-gradient(135deg,#1e3a8a,#1d4ed8 50%,#0779b8);color:#fff;border-radius:22px;padding:20px;margin-top:12px}
+.big{font-size:2.2rem;font-weight:800;font-variant-numeric:tabular-nums}.m{color:var(--m)}
+.kwh{font-size:1.5rem;font-weight:800;color:var(--a);margin-bottom:8px}
+.mine{background:var(--bg);border-radius:14px;padding:10px 12px;margin:8px 0}.mine .big{color:var(--g)}
+.line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;margin:0;border-top:1px solid var(--l)}.hero .line{border-color:#fff4}
+input,select,button{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:12px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
+button{cursor:pointer;font-weight:600;width:auto;touch-action:manipulation}button.p{background:var(--a);color:var(--bg);border-color:var(--a)}
+button.paid{color:var(--g);border-color:var(--g)}button.debt{color:var(--r);border-color:var(--r)}
+:focus-visible{outline:3px solid var(--a2)}
+label{font-size:.85rem;color:var(--m)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.item{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;width:100%;text-align:left;margin-bottom:8px;padding:14px;font-weight:400}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:9px;text-align:right;border-bottom:1px solid var(--l)}th{background:#1f3a5f;color:#fff}td:first-child,th:first-child{text-align:left}tr:last-child{font-weight:700;background:color-mix(in srgb,var(--a) 14%,var(--c))}
+.item small{display:block;color:var(--m)}.item>b{grid-column:1/-1}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>⚡ Облік електроенергії</h1>
+<nav role="tablist"><button data-t="0">🏠 Огляд</button><button data-t="1">✏️ Показники</button><button data-t="2">🗂 Історія</button><button data-t="3">📄 Звіт</button></nav>
+<div id="msg" class="m" role="status">Завантаження…</div>
+<section><select id="sel" aria-label="Період"></select><div id="hero"></div><div class="grid" id="cards"></div></section>
+<section hidden><h2 id="ft">Показники та тарифи</h2><p class="m">Для нового місяця натисніть «+ Новий період», впишіть дату й 4 лічильники, перевірте тарифи та збережіть.</p>
+<p><button class="p" id="new" disabled>+ Новий період</button></p>
+<div class="card"><h3>Дата і лічильники</h3><div class="f" id="form"></div><h3>Тарифи за 1 кВт·год</h3><div class="f" id="form2"></div>
+<p><button class="p" id="save" disabled>Зберегти</button> <button id="del" disabled>Видалити</button></p></div></section>
+<section hidden><div class="card"><h3>Копія даних</h3><button id="exp">⬇️ Зберегти копію</button> <label for="imp">Відновити з копії (.json)</label><input type="file" id="imp" accept=".json,application/json"><button id="impok" hidden></button></div><div id="tb"></div></section>
+<section hidden><select id="sel2" aria-label="Період звіту"></select><div class="card" style="margin-top:12px"><h2 id="rt"></h2><p class="m" id="rs"></p><div style="overflow-x:auto"><table id="rep"></table></div><p><button class="p" id="xls">⬇️ Завантажити Excel</button></p></div></section>
+</main><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script><script>
+const $=id=>document.getElementById(id);
+const F=[['d','Дата зняття','date'],['m1','Основний (№1)'],['m2','Загальний (№2)'],['m3','Орендар (№3)'],['m4','Мийка (№4)'],['ob','Тариф обленерго, ₴'],['r','Тариф офіс/орендарі, ₴'],['p','Тариф прибутку, ₴']];
+const nf=new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2});
+const uah=v=>nf.format(v)+' ₴',day=d=>d.split('-').reverse().join('.');
+let rows=[],cur=0,isNew=false,doc=null,ready=false,busy=false,armed=false;
+F.forEach(([k,n,t],i)=>$(i<5?'form':'form2').insertAdjacentHTML('beforeend',`<div><label for="${k}">${n}</label><input id="${k}" type="${t||'number'}" step="any" min="0" inputmode="decimal"></div>`));
+function calc(i){
+ const a=rows[i-1],b=rows[i];if(!a)return null;
+ const d=k=>b[k]-a[k];
+ const rk=d('m3')+d('m4'),ok=d('m2')-rk,rs=rk*b.r,os=ok*b.r,sum=rs+os,pr=Math.max(0,d('m2')-d('m1'))*b.p;
+ const t=rk+ok,own=Math.min(t,Math.max(0,d('m2')-d('m1')));
+ return{bad:d('m2')<d('m1'),own,grid:t-own,rk,ok,rs,os,pr,ob:d('m1')*b.ob,mr:sum?rs/sum*pr:0,mo:sum?os/sum*pr:0};
+}
+function fill(){
+ const b=rows[isNew?rows.length-1:cur]||{};
+ F.forEach(([k])=>$(k).value=isNew&&(k[0]=='m'||k=='d')?'':(b[k]??''));
+ $('ft').textContent=isNew?'Новий період':'Показники та тарифи';armed=false;$('del').textContent='Видалити';
+}
+function show(){
+ $('sel').innerHTML=rows.map((x,i)=>`<option value="${i}">${i?day(rows[i-1].d)+' — ':'Початкові: '}${day(x.d)}</option>`).reverse().join('');
+ $('sel').value=cur;$('sel2').innerHTML=$('sel').innerHTML;$('sel2').value=cur;report();
+ const c=calc(cur);
+ let debt={po:0,pt:0};rows.forEach((x,i)=>{const v=calc(i);if(v){if(!x.po)debt.po+=v.mo;if(!x.pt)debt.pt+=v.mr}});
+ const split=k=>{const s=c.ok+c.rk?k/(c.ok+c.rk):0;return`<p class="line"><span>☀️ Мого світла</span><b>${nf.format(c.own*s)} кВт·год</b></p><p class="line"><span>🔌 З мережі обленерго</span><b>${nf.format(c.grid*s)} кВт·год</b></p>`};
+ const card=(name,kwh,sum,mine,key)=>`<div class="card"><h2>${name}</h2><div class="kwh">⚡ ${nf.format(kwh)} кВт·год</div>${split(kwh)}<div class="mine">Оплата мені<div class="big">${uah(mine)}</div></div><p class="line m"><span>Усього за тарифом</span><span>${uah(sum)}</span></p><button data-k="${key}" class="${rows[cur][key]?'paid':'debt'}">${rows[cur][key]?'✓ Сплачено':'● Борг — позначити оплату'}</button><div class="m">${debt[key]?'Увесь борг: '+uah(debt[key]):'Боргів немає ✓'}</div></div>`;
+ $('hero').innerHTML=c?`<div class="hero">Разом мені за період<div class="big">${uah(c.mo+c.mr)}</div><p class="line"><span>Спожито</span><b>${nf.format(c.ok+c.rk)} кВт·год</b></p><p class="line"><span>Мого світла / з мережі</span><b>${nf.format(c.own)} / ${nf.format(c.grid)}</b></p><p class="line"><span>Оплата обленерго</span><b>${uah(c.ob)}</b></p></div>${c.bad?'<p class="card" style="color:var(--r)">⚠️ Основний лічильник (№1) набіг більше, ніж загальний (№2). Прибуток за цей період рахується як 0. Перевірте показники.</p>':''}`:'';
+ $('cards').innerHTML=c?card('🏢 Офіс',c.ok,c.os,c.mo,'po')+card('🚗 Орендарі (BMW)',c.rk,c.rs,c.mr,'pt'):'';
+ let year='';
+ $('tb').innerHTML=rows.map((x,i)=>{const v=calc(i);if(!v)return'';return[x,v,i]}).filter(Boolean).reverse().map(([x,v,i])=>{const y=x.d.slice(0,4),h=y==year?'':`<h3>${y} рік</h3>`;year=y;const cell=(n,val,sub)=>`<span><small>${n}</small><b>${val}</b><small>${sub}</small></span>`;
+ return h+`<button class="item" data-i="${i}"><b>${day(rows[i-1].d)} — ${day(x.d)} ${v.bad?'⚠️':''}</b>${cell('🏢 Офіс, мені',uah(v.mo),nf.format(v.ok)+' кВт'+(x.po?' · ✓':' · борг'))}${cell('🚗 Орендарі, мені',uah(v.mr),nf.format(v.rk)+' кВт'+(x.pt?' · ✓':' · борг'))}${cell('☀️ Моє світло',nf.format(v.own)+' кВт','мережа '+nf.format(v.grid))}${cell('Разом мені',uah(v.mo+v.mr),'обленерго '+uah(v.ob))}</button>`}).join('');
+}
+function tab(n){document.querySelectorAll('section').forEach((e,i)=>e.hidden=i!=n);document.querySelectorAll('nav button').forEach((e,i)=>e.setAttribute('aria-selected',i==n));scrollTo(0,0)}
+document.querySelector('nav').onclick=e=>{const t=e.target.closest('button');if(t)tab(+t.dataset.t)};
+tab(0);
+async function store(next,date){
+ if(busy||!ready)return false;busy=true;
+ try{await doc.set({rows:next});rows=next;cur=Math.max(0,rows.findIndex(x=>x.d==date));isNew=false;show();fill();$('msg').textContent='Збережено ✓';return true}
+ catch(e){$('msg').textContent='Не вдалося зберегти: '+(e.message||e.code);return false}
+ finally{busy=false}
+}
+$('sel').onchange=$('sel2').onchange=e=>{cur=+e.target.value;isNew=false;show();fill()};
+$('tb').onclick=e=>{const t=e.target.closest('[data-i]');if(t){cur=+t.dataset.i;isNew=false;show();fill();tab(0)}};
+$('cards').onclick=e=>{const k=e.target.dataset.k;if(k){const n=rows.map(x=>({...x}));n[cur][k]=n[cur][k]?0:1;store(n,n[cur].d)}};
+$('new').onclick=()=>{isNew=true;fill();$('d').focus()};
+const METERS=['m1','m2','m3','m4'],RATES=['ob','r','p'];
+const isDate=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d).toISOString().startsWith(d);
+// помилка окремого запису
+function bad(o){
+ if(!o||!isDate(o.d))return'Неправильна дата.';
+ if(o.d<'2025-01-01'||Date.parse(o.d)>Date.now()+864e5)return'Дата має бути від 2025 року й не в майбутньому.';
+ if(METERS.some(k=>!Number.isFinite(o[k])||o[k]<0||o[k]>1e7))return'Показники мають бути числами від 0.';
+ if(RATES.some(k=>!Number.isFinite(o[k])||o[k]<1||o[k]>50))return'Тариф має бути від 1 до 50 ₴.';
+}
+// помилка пари сусідніх періодів
+function badPair(a,b){
+ const d=k=>b[k]-a[k],days=(Date.parse(b.d)-Date.parse(a.d))/864e5,at=' (період до '+day(b.d)+')';
+ if(METERS.some(k=>d(k)<0))return'Лічильник не може крутитися назад'+at+'.';
+ if(d('m3')+d('m4')>d('m2'))return'Орендарі й мийка спожили більше, ніж загальний лічильник'+at+'.';
+ if(d('m1')>d('m2'))return'З мережі (№1) не може бути більше, ніж усього спожито (№2)'+at+'.';
+ if(METERS.some(k=>d(k)/days>1000))return'Понад 1000 кВт за добу: схоже на зайву цифру'+at+'.';
+}
+let pending='';
+const say=t=>{$('msg').textContent=t;scrollTo(0,0)};
+$('save').onclick=()=>{
+ const o={...(isNew?{po:0,pt:0}:rows[cur])};
+ for(const[k]of F){const v=$(k).value;if(v==='')return say('Заповніть усі поля.');o[k]=k=='d'?v:+v}
+ const n=rows.filter((x,i)=>isNew||i!=cur);
+ if(n.some(x=>x.d==o.d))return say('Період з такою датою вже є.');
+ n.push(o);n.sort((a,b)=>a.d.localeCompare(b.d));
+ const j=n.indexOf(o),prev=n[j-1],next=n[j+1];
+ const err=bad(o)||(prev&&badPair(prev,o))||(next&&badPair(o,next));
+ if(err)return say('⛔ '+err);
+ if(prev){
+  const days=(Date.parse(o.d)-Date.parse(prev.d))/864e5,odd=[];
+  if((o.m2-prev.m2)/days>200)odd.push('дуже велике споживання');
+  if(RATES.some(k=>Math.abs(o[k]/prev[k]-1)>.3))odd.push('тариф змінився більш як на 30%');
+  const key=JSON.stringify(o);
+  if(odd.length&&pending!=key){pending=key;return say('⚠️ Перевірте: '+odd.join(', ')+'. Якщо все правильно, натисніть «Зберегти» ще раз.')}
+ }
+ store(n,o.d);
+};
+const MONTHS='січень,лютий,березень,квітень,травень,червень,липень,серпень,вересень,жовтень,листопад,грудень'.split(',');
+const HEAD=['Споживач','З панелей, кВт','З мережі, кВт','Всього, кВт','Панелі, грн','Мережа, грн','Разом, грн'];
+function data(){
+ const c=calc(cur);if(!c)return null;const t=c.ok+c.rk;
+ return{month:MONTHS[+rows[cur-1].d.slice(5,7)-1],from:day(rows[cur-1].d),to:day(rows[cur].d),rate:rows[cur].r,
+  list:[['Орендарі',c.rk],['Офіс',c.ok]].map(([n,k])=>[n,t?c.own*k/t:0,t?c.grid*k/t:0])};
+}
+function report(){
+ const r=data();$('xls').disabled=!r;
+ if(!r){$('rt').textContent='Немає періоду для звіту';$('rs').textContent='';$('rep').innerHTML='';return}
+ $('rt').textContent='Світло за '+r.month;$('rs').textContent=`${r.from} — ${r.to} · Курс, грн за кВт: ${nf.format(r.rate)}`;
+ const full=([n,a,b])=>[n,a,b,a+b,a*r.rate,b*r.rate,(a+b)*r.rate];
+ const l=r.list.map(full),sum=['Всього',...[1,2,3,4,5,6].map(i=>l[0][i]+l[1][i])];
+ const two=new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('rep').innerHTML='<tr>'+HEAD.map(h=>`<th>${h}</th>`).join('')+'</tr>'+[...l,sum].map(x=>'<tr>'+x.map((v,i)=>`<td>${i?two.format(v):v}</td>`).join('')+'</tr>').join('');
+}
+let dl=null;
+async function save(filename,blob){
+ try{
+  if(dl)await dl.save({filename,data:blob});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+ }catch(e){say('Файл не збережено.')}
+}
+$('xls').onclick=async()=>{
+ const r=data();if(!r)return;
+ if(!window.ExcelJS)return say('Не вдалося завантажити модуль Excel. Перевірте інтернет.');
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Світло за '+r.month);
+ [20,16,14,14,16,14,14].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ const paint=(c,bg,white)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};c.font={name:'Arial',bold:true,color:{argb:white?'FFFFFFFF':'FF000000'}}};
+ ws.mergeCells('A1:G1');ws.getCell('A1').value='Світло за '+r.month;paint(ws.getCell('A1'),'FF1F3A5F',1);
+ ws.getCell('A3').value='Курс, грн за кВт';paint(ws.getCell('A3'),'FFE8EEF6');
+ ws.getCell('B3').value=r.rate;paint(ws.getCell('B3'),'FFFFF2CC');ws.getCell('B3').numFmt='0.00';
+ HEAD.forEach((h,i)=>{const c=ws.getCell(5,i+1);c.value=h;paint(c,'FF1F3A5F',1)});
+ r.list.forEach(([n,a,b],i)=>{const y=6+i;ws.getRow(y).values=[n,a,b,{formula:`B${y}+C${y}`},{formula:`B${y}*$B$3`},{formula:`C${y}*$B$3`},{formula:`E${y}+F${y}`}]});
+ ws.getCell('A8').value='Всього';
+ 'BCDEFG'.split('').forEach(k=>ws.getCell(k+8).value={formula:`SUM(${k}6:${k}7)`});
+ for(let y=6;y<9;y++)for(let x=1;x<8;x++){const c=ws.getCell(y,x);c.numFmt='#,##0.00';c.font={name:'Arial',bold:y==8||x==1||x==7};if(y==8)paint(c,'FFD6E0F0')}
+ save(`svitlo_${rows[cur].d}.xlsx`,new Blob([await wb.xlsx.writeBuffer()]));
+};
+$('exp').onclick=()=>save('svitlo_dani.json',new Blob([JSON.stringify({rows})],{type:'application/json'}));
+let incoming=null;
+$('imp').onchange=async e=>{
+ $('impok').hidden=true;
+ try{
+  const n=JSON.parse(await e.target.files[0].text()).rows;
+  if(!Array.isArray(n)||!n.length||n.some((x,i)=>bad(x)||(i&&x.d<=n[i-1].d)))throw 0;
+  incoming=n.map(x=>({d:x.d,...Object.fromEntries([...METERS,...RATES].map(k=>[k,x[k]])),po:x.po?1:0,pt:x.pt?1:0}));
+  $('impok').textContent=`Замінити всі дані на ${n.length} записів із файлу`;$('impok').hidden=false;
+ }catch(x){say('⛔ Це не схоже на копію даних цієї програми.')}
+};
+$('impok').onclick=async()=>{if(await store(incoming,incoming.at(-1).d))$('impok').hidden=true};
+$('del').onclick=()=>{
+ if(isNew){isNew=false;fill();return}
+ if(!armed){armed=true;$('del').textContent='Точно видалити?';return}
+ const n=rows.filter((x,i)=>i!=cur);store(n,n[n.length-1]?.d);
+};
+(async()=>{
+ const KEY='svitlo';
+ const local={doc:()=>({set:async v=>localStorage.setItem(KEY,JSON.stringify(v)),onSnapshot(f,err){try{const v=JSON.parse(localStorage.getItem(KEY));f({exists:!!v,data:()=>v,metadata:{}})}catch(e){err(e)}}})};
+ if(window.claude)window.claude.use('downloads').then(x=>dl=x);
+ const db=window.claude?await window.claude.use('db'):local;
+ if(!db){$('msg').textContent='Сховище недоступне: відкрийте сторінку в Claude, увійшовши в акаунт.';return}
+ doc=db.doc('store/main');
+ doc.onSnapshot(s=>{
+  if(!s.exists&&s.metadata?.fromCache)return;
+  const first=!ready,date=rows[cur]?.d;
+  rows=s.exists?s.data().rows.map(x=>({...x})):[];
+  const i=rows.findIndex(x=>x.d==date);cur=i<0?Math.max(0,rows.length-1):i;
+  ready=true;['save','new','del'].forEach(k=>$(k).disabled=false);
+  if(first){isNew=!rows.length;fill();$('msg').textContent=''}
+  show();
+ },e=>{ready=false;$('msg').textContent='Помилка завантаження даних. Оновіть сторінку.'});
+})();
+</script></body></html>
